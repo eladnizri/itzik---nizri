@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מחולל פריסת פח ל-DXF</title>
+<style>
+:root{color-scheme:light;--bg:#eef0f2;--card:#fff;--ink:#17202a;--mute:#566270;--line:#c9d0d7;--field:#fff;
+  --bend:#c8202f;--zone:#c8202f1c;--act:#0b5c7a;--act-ink:#fff;--bad:#a81220;--bad-bg:#fdecee}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12171c;--card:#1b2229;--ink:#e8edf1;--mute:#a3afba;--line:#3a4550;--field:#12171c;
+  --bend:#ff6b74;--zone:#ff6b7426;--act:#5cc0e2;--act-ink:#08222c;--bad:#ff9aa1;--bad-bg:#3a1c20}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:1180px;margin:auto;padding:16px max(16px,env(safe-area-inset-right)) max(24px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 20px;margin-bottom:14px}
+h1{font-size:1.45rem;margin:0}
+h2{font-size:1.05rem;margin:0 0 10px}
+a{color:var(--act)}
+main{display:grid;gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;align-items:end}
+.full{grid-column:1/-1}
+label{display:block;font-size:.88rem;color:var(--mute)}
+input,select{display:block;width:100%;min-height:44px;margin-top:3px;padding:6px 10px;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px}
+input{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+[aria-invalid=true]{border:2px solid var(--bad)}
+:focus-visible{outline:3px solid var(--act);outline-offset:1px}
+.hint{font-size:.85rem;color:var(--mute);margin:0}
+fieldset{border:1px solid var(--line);border-radius:8px;padding:10px 12px 12px;margin:0 0 12px;min-width:0}
+legend{font-weight:600;padding:0 6px}
+button{font:inherit;font-weight:600;min-height:44px;padding:8px 16px;border-radius:7px;border:1px solid var(--line);background:none;color:var(--ink);cursor:pointer}
+#export{width:100%;background:var(--act);color:var(--act-ink);border-color:var(--act);font-size:1.05rem;min-height:50px}
+#export:disabled{opacity:.45;cursor:not-allowed}
+#svg{display:block;width:100%;direction:ltr}
+#svg text{font:12px system-ui,Arial,sans-serif;fill:var(--ink);text-anchor:middle}
+.cut{fill:none;stroke:var(--ink);stroke-width:1.8}
+.badhole{stroke:var(--bad);stroke-width:3}
+.bend{stroke:var(--bend);stroke-width:1.8;stroke-dasharray:7 4}
+.zone{fill:var(--zone)}
+.dim{stroke:var(--mute);stroke-width:1;fill:none}
+#svg .bt{fill:var(--bend)}
+.legend{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:.85rem;color:var(--mute);margin-top:8px}
+.legend svg{vertical-align:middle;margin-inline-end:5px}
+dl{display:grid;grid-template-columns:1fr auto;margin:0 0 12px}
+dt,dd{margin:0;padding:6px 0;border-bottom:1px solid var(--line)}
+dd{direction:ltr;font-variant-numeric:tabular-nums;font-weight:600}
+.big{font-size:1.2rem}
+#errors{background:var(--bad-bg);color:var(--bad);border-radius:7px;padding:10px 30px 10px 12px;margin:0 0 12px}
+.side{display:contents}
+.inputs{order:1}.results{order:2}
+@media (min-width:900px){
+  main{grid-template-columns:390px minmax(0,1fr);align-items:start}
+  .side{display:grid;gap:14px;order:2;position:sticky;top:16px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>מחולל פריסת פח ל-DXF</h1>
+  <a href="index.html">לממיר PDF ותמונות</a>
+</header>
+<main>
+  <div class="side">
+  <section class="card preview" aria-labelledby="h-prev">
+    <h2 id="h-prev">פריסה שטוחה</h2>
+    <svg id="svg" role="img" aria-label="תצוגת הפריסה השטוחה"></svg>
+    <p id="noPreview" class="hint" hidden>אין תצוגה עד שהמידות יתוקנו.</p>
+    <div class="legend">
+      <span><svg width="26" height="8" aria-hidden="true"><path class="cut" d="M0 4H26"/></svg>חיתוך (CUT)</span>
+      <span><svg width="26" height="8" aria-hidden="true"><path class="bend" d="M0 4H26"/></svg>קו כיפוף (BEND)</span>
+      <span><svg width="26" height="12" aria-hidden="true"><path class="zone" d="M0 0H26V12H0z"/></svg>אזור הכיפוף, לא בקובץ</span>
+    </div>
+  </section>
+
+  <section class="card results" aria-labelledby="h-res">
+    <h2 id="h-res">תוצאות</h2>
+    <dl id="out"></dl>
+    <ul id="errors" role="alert" hidden></ul>
+    <button type="button" id="export">הורדת DXF</button>
+  </section>
+  </div>
+
+  <form class="card inputs" id="form" novalidate>
+    <h2>מידות התושבת (מ"מ)</h2>
+    <div class="fields">
+      <label>עובי החומר t<input id="t" type="number" inputmode="decimal" step="any" value="3"></label>
+      <label>רוחב W<input id="W" type="number" inputmode="decimal" step="any" value="26"></label>
+      <label>כנף עליונה L1, חיצוני<input id="L1" type="number" inputmode="decimal" step="any" value="61"></label>
+      <label>כנף תחתונה L2, חיצוני<input id="L2" type="number" inputmode="decimal" step="any" value="29"></label>
+      <label>גובה הדופן H<input id="H" type="number" inputmode="decimal" step="any" value="25.6"></label>
+      <label>איך H נמדד<select id="Hmode"><option value="in">פנימי, בין הכנפיים</option><option value="out">חיצוני, כולל העובי</option></select></label>
+      <p class="hint full" id="Hhint"></p>
+      <label>רדיוס כיפוף פנימי R<input id="R" type="number" inputmode="decimal" step="any" value="1"></label>
+      <label>K-Factor<input id="K" type="number" inputmode="decimal" step="any" value="0.44"></label>
+      <label>רדיוס פינות, כנף עליונה<input id="r1" type="number" inputmode="decimal" step="any" value="10"></label>
+      <label>רדיוס פינות, כנף תחתונה<input id="r2" type="number" inputmode="decimal" step="any" value="5"></label>
+    </div>
+    <h2 style="margin-top:22px">חורים</h2>
+    <p class="hint" style="margin-bottom:12px">X נמדד מהפאה החיצונית של הדופן אל מרכז החור, כמו בשרטוט. Y נמדד מהשפה התחתונה בתצוגה.</p>
+    <div id="holes"></div>
+    <button type="button" id="add">הוספת חור</button>
+  </form>
+
+</main>
+</div>
+
+<template id="holeTpl">
+  <fieldset class="hole">
+    <legend></legend>
+    <div class="fields">
+      <label>כנף<select data-k="flange"><option value="top">עליונה</option><option value="bottom">תחתונה</option></select></label>
+      <label>סוג<select data-k="type"><option value="round">עגול</option><option value="d">חור D</option></select></label>
+      <label>X מהדופן<input data-k="x" type="number" inputmode="decimal" step="any"></label>
+      <label>Y מהשפה<input data-k="y" type="number" inputmode="decimal" step="any"></label>
+      <label data-for="round">קוטר<input data-k="dia" type="number" inputmode="decimal" step="any"></label>
+      <label data-for="d">רדיוס<input data-k="rad" type="number" inputmode="decimal" step="any"></label>
+      <label data-for="d">מהמרכז לצד השטוח<input data-k="flat" type="number" inputmode="decimal" step="any"></label>
+      <label data-for="d">הצד השטוח פונה אל<select data-k="side"><option value="end">הקצה החופשי</option><option value="web">הדופן</option></select></label>
+      <button type="button" data-remove>הסרת החור</button>
+    </div>
+  </fieldset>
+</template>
+
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const BASE = ["t", "W", "L1", "L2", "H", "R", "K", "r1", "r2"];
+const NAMES = { t: "עובי", W: "רוחב", L1: "כנף עליונה", L2: "כנף תחתונה", H: "גובה הדופן", R: "רדיוס כיפוף", K: "K-Factor", r1: "רדיוס פינות עליון", r2: "רדיוס פינות תחתון" };
+// ערכי הדוגמה: שרטוט STAND ‏61×25.6×29
+const DEFAULT_HOLES = [
+  { flange: "top", type: "d", x: 43, y: 13, rad: 6.5, flat: 5.6, side: "end", dia: 13 },
+  { flange: "top", type: "round", x: 15.8, y: 13, dia: 8.25, rad: 4, flat: 3, side: "end" },
+  { flange: "bottom", type: "round", x: 15.8, y: 13, dia: 8.25, rad: 4, flat: 3, side: "end" },
+];
+
+/* ---------- חישוב ----------
+   קו סגור = רשימת קודקודים {x,y,b}. ‏b הוא bulge של DXF: ‏tan(זווית הקשת/4), חיובי = נגד כיוון השעון.
+   התצוגה והקובץ נבנים מאותם קודקודים, כך שמה שרואים הוא מה שנחתך. */
+function compute(p, holes) {
+  const errors = [], err = (f, msg, hole) => errors.push({ f, msg, hole });
+  for (const k of BASE) {
+    const v = p[k], zeroOk = k === "R" || k === "r1" || k === "r2";
+    if (!Number.isFinite(v)) err(k, `${NAMES[k]}: צריך להזין מספר`);
+    else if (zeroOk ? v < 0 : v <= 0) err(k, `${NAMES[k]}: ${zeroOk ? "לא יכול להיות שלילי" : "חייב להיות גדול מ-0"}`);
+  }
+  if (p.K >= 1) err("K", "K-Factor חייב להיות קטן מ-1 (בדרך כלל 0.3 עד 0.5)");
+  if (errors.length) return { errors };
+
+  const { t, W, R, K } = p;
+  const Ho = p.Hmode === "in" ? p.H + 2 * t : p.H;
+  const BA = Math.PI / 2 * (R + K * t), SB = R + t, BD = 2 * SB - BA;
+  const f1 = p.L1 - SB, fw = Ho - 2 * SB, f2 = p.L2 - SB;           // חלקים ישרים
+  const min = SB.toFixed(2);
+  if (f1 <= 0) err("L1", `כנף עליונה קצרה מדי: חייבת להיות ארוכה מ-${min} (R+t)`);
+  if (f2 <= 0) err("L2", `כנף תחתונה קצרה מדי: חייבת להיות ארוכה מ-${min} (R+t)`);
+  if (fw < 0) err("H", `הדופן נמוכה מדי לשני כיפופים: גובה חיצוני של ${(2 * SB).toFixed(2)} לפחות`);
+  if (errors.length) return { errors };
+  for (const [k, f] of [["r1", f1], ["r2", f2]]) {
+    const max = Math.min(W / 2, f);
+    if (p[k] > max + 1e-9) err(k, `${NAMES[k]}: לכל היותר ${max.toFixed(2)} (חצי רוחב, או החלק הישר של הכנף)`);
+  }
+  if (errors.length) return { errors };
+
+  const L = p.L1 + Ho + p.L2 - 2 * BD;
+  const zones = [[f1, f1 + BA], [L - f2 - BA, L - f2]];
+  const q = Math.tan(Math.PI / 8), r1 = p.r1, r2 = p.r2;
+  const contour = [
+    { x: r1, y: 0, b: 0 }, { x: L - r2, y: 0, b: q }, { x: L, y: r2, b: 0 }, { x: L, y: W - r2, b: q },
+    { x: L - r2, y: W, b: 0 }, { x: r1, y: W, b: q }, { x: 0, y: W - r1, b: 0 }, { x: 0, y: r1, b: q },
+  ].filter((v, i, a) => { const n = a[(i + 1) % 8]; return Math.hypot(n.x - v.x, n.y - v.y) > 1e-9; }); // רדיוס 0 או W/2 יוצר קטע באורך אפס
+
+  const cuts = holes.map((h, i) => {
+    const n = `חור ${i + 1}`, top = h.flange === "top", isD = h.type === "d", r = isD ? h.rad : h.dia / 2;
+    const e = (f, msg) => err(f, `${n}: ${msg}`, i), before = errors.length;
+    if (!Number.isFinite(h.x)) e("x", "צריך להזין X");
+    if (!Number.isFinite(h.y)) e("y", "צריך להזין Y");
+    if (!(r > 0)) e(isD ? "rad" : "dia", `${isD ? "הרדיוס" : "הקוטר"} חייב להיות גדול מ-0`);
+    else if (isD && !(h.flat > 0 && h.flat < r)) e("flat", "המרחק לצד השטוח חייב להיות בין 0 לרדיוס");
+    if (errors.length > before) return null;
+
+    const cx = top ? p.L1 - h.x : L - p.L2 + h.x, cy = h.y;
+    const s = (h.side === "end") === top ? -1 : 1;                    // כיוון הצד השטוח על ציר X
+    const lo = cx - (isD && s < 0 ? h.flat : r), hi = cx + (isD && s > 0 ? h.flat : r);
+    const [a, b] = top ? [0, f1] : [L - f2, L];
+    if (top ? hi > b : lo < a) e("x", "נכנס לאזור הכיפוף");
+    if (top ? lo <= a : hi >= b) e("x", "חורג מקצה הכנף");
+    if (cy - r <= 0 || cy + r >= W) e("y", "חורג מרוחב החלק");
+    const c = top ? r1 : r2, dx = top ? c - cx : cx - (L - c), dy = Math.max(c - cy, cy - (W - c));
+    // shortcut: חור D נבדק מול הפינה ומול חורים אחרים כעיגול מלא (מחמיר מעט)
+    if (errors.length === before && dx > 0 && dy > 0 && Math.hypot(dx, dy) + r >= c) e("x", "חורג מהפינה המעוגלת");
+    if (!isD) return { cx, cy, r, flange: h.flange };
+    const half = Math.sqrt(r * r - h.flat * h.flat), fx = cx + s * h.flat;
+    return { cx, cy, r, flange: h.flange, poly: [
+      { x: fx, y: cy + s * half, b: Math.tan((2 * Math.PI - 2 * Math.acos(h.flat / r)) / 4) },
+      { x: fx, y: cy - s * half, b: 0 }] };
+  });
+  cuts.forEach((a, i) => cuts.slice(0, i).forEach((b, j) => {
+    if (a && b && a.flange === b.flange && Math.hypot(a.cx - b.cx, a.cy - b.cy) <= a.r + b.r) err("x", `חור ${i + 1} חופף לחור ${j + 1}`, i);
+  }));
+  return { errors, L, W, Ho, BA, BD, zones, bends: zones.map(z => (z[0] + z[1]) / 2), contour, cuts };
+}
+
+/* ---------- DXF R12 ---------- */
+function toDXF(g) {
+  const o = [], add = (...a) => { for (let i = 0; i < a.length; i += 2) o.push(String(a[i]), typeof a[i + 1] === "number" && (a[i] < 60) ? a[i + 1].toFixed(6) : String(a[i + 1])); };
+  // הצבע נכתב גם על כל ישות ולא רק על השכבה: תוכנות לייזר ממיינות לפי צבע
+  const CUT = [8, "CUT", 62, 7], BEND = [8, "BEND", 62, 1];
+  const poly = vs => {
+    add(0, "POLYLINE", ...CUT, 66, 1, 10, 0, 20, 0, 30, 0, 70, 1);
+    for (const v of vs) add(0, "VERTEX", ...CUT, 10, v.x, 20, v.y, 30, 0, 42, v.b);
+    add(0, "SEQEND", ...CUT);
+  };
+  add(0, "SECTION", 2, "HEADER", 9, "$ACADVER", 1, "AC1009",
+    9, "$EXTMIN", 10, 0, 20, 0, 30, 0, 9, "$EXTMAX", 10, g.L, 20, g.W, 30, 0, 0, "ENDSEC");
+  add(0, "SECTION", 2, "TABLES",
+    0, "TABLE", 2, "LTYPE", 70, 1, 0, "LTYPE", 2, "CONTINUOUS", 70, 0, 3, "Solid line", 72, 65, 73, 0, 40, 0, 0, "ENDTAB",
+    0, "TABLE", 2, "LAYER", 70, 2,
+    0, "LAYER", 2, "CUT", 70, 0, 62, 7, 6, "CONTINUOUS", 0, "LAYER", 2, "BEND", 70, 0, 62, 1, 6, "CONTINUOUS", 0, "ENDTAB", 0, "ENDSEC");
+  add(0, "SECTION", 2, "ENTITIES");
+  for (const c of g.cuts) c.poly ? poly(c.poly) : add(0, "CIRCLE", ...CUT, 10, c.cx, 20, c.cy, 30, 0, 40, c.r);
+  poly(g.contour);
+  for (const x of g.bends) add(0, "LINE", ...BEND, 10, x, 20, 0, 30, 0, 11, x, 21, g.W, 31, 0);
+  add(0, "ENDSEC", 0, "EOF");
+  return o.join("\r\n") + "\r\n";
+}
+
+/* ---------- תצוגה ---------- */
+function draw(g, bad) {
+  const svg = $("svg"), ok = !!g.contour;
+  svg.toggleAttribute("hidden", !ok); $("noPreview").hidden = ok;
+  if (!ok) return;
+  const vw = svg.getBoundingClientRect().width || 600, ml = 46, mr = 12, mt = 52, mb = 58;
+  const s = Math.min((vw - ml - mr) / g.L, 420 / g.W), w = g.L * s, h = g.W * s, x0 = ml + (vw - ml - mr - w) / 2;
+  const X = x => x0 + x * s, Y = y => mt + h - y * s, f = v => v.toFixed(2);
+  const path = vs => vs.map((v, i) => {
+    const n = vs[(i + 1) % vs.length], r = v.b && Math.hypot(n.x - v.x, n.y - v.y) * (1 + v.b * v.b) / (4 * v.b) * s;
+    return (i ? "" : `M${X(v.x)} ${Y(v.y)}`) + (v.b ? `A${r} ${r} 0 ${v.b > 1 ? 1 : 0} 0 ${X(n.x)} ${Y(n.y)}` : `L${X(n.x)} ${Y(n.y)}`);
+  }).join("") + "Z";
+  const hdim = (a, b, y, txt, cls = "") => `<path class="dim" d="M${X(a)} ${y - 5}v10M${X(b)} ${y - 5}v10M${X(a)} ${y}H${X(b)}"/><text class="${cls}" x="${(X(a) + X(b)) / 2}" y="${y - 5}">${txt}</text>`;
+  let o = "";
+  for (const z of g.zones) o += `<rect class="zone" x="${X(z[0])}" y="${mt}" width="${(z[1] - z[0]) * s}" height="${h}"/>`;
+  for (const b of g.bends) o += `<path class="bend" d="M${X(b)} ${mt}V${mt + h}"/><path class="dim" d="M${X(b)} ${mt + h + 3}V${mt + h + (b === g.bends[0] ? 28 : 52)}"/>`;
+  o += `<path class="cut" d="${path(g.contour)}"/>`;
+  g.cuts.forEach((c, i) => {
+    if (!c) return;
+    const cls = "cut" + (bad.has(i) ? " badhole" : "");
+    o += c.poly ? `<path class="${cls}" d="${path(c.poly)}"/>` : `<circle class="${cls}" cx="${X(c.cx)}" cy="${Y(c.cy)}" r="${c.r * s}"/>`;
+    o += `<text x="${X(c.cx)}" y="${Y(c.cy) + 4}">${i + 1}</text>`;
+  });
+  [["כנף עליונה", 0, g.zones[0][0]], ["דופן", g.zones[0][1], g.zones[1][0]], ["כנף תחתונה", g.zones[1][1], g.L]].forEach(([n, a, b]) => {
+    if ((b - a) * s > (n.length > 5 ? 56 : 30)) o += `<text direction="rtl" x="${(X(a) + X(b)) / 2}" y="${mt - 8}">${n}</text>`;
+  });
+  o += hdim(0, g.L, 22, f(g.L)) + hdim(0, g.bends[0], mt + h + 24, f(g.bends[0]), "bt") + hdim(0, g.bends[1], mt + h + 48, f(g.bends[1]), "bt");
+  const wx = x0 - 12, wy = mt + h / 2;
+  o += `<path class="dim" d="M${wx - 5} ${mt}h10M${wx - 5} ${mt + h}h10M${wx} ${mt}v${h}"/><text transform="translate(${wx - 6} ${wy}) rotate(-90)">${f(g.W)}</text>`;
+  svg.setAttribute("viewBox", `0 0 ${vw} ${mt + h + mb}`); svg.setAttribute("height", mt + h + mb);
+  svg.innerHTML = o;
+}
+
+/* ---------- טופס ---------- */
+let geo, params;
+const num = el => el.value.trim() === "" ? NaN : Number(el.value);
+const holeEls = () => [...document.querySelectorAll(".hole")];
+
+function addHole(h) {
+  const el = $("holeTpl").content.firstElementChild.cloneNode(true);
+  el.querySelectorAll("[data-k]").forEach(i => i.value = h[i.dataset.k]);
+  $("holes").append(el);
+  return el;
+}
+
+function update() {
+  params = Object.fromEntries(BASE.map(k => [k, num($(k))])); params.Hmode = $("Hmode").value;
+  const els = holeEls();
+  const holes = els.map((el, i) => {
+    el.querySelector("legend").textContent = `חור ${i + 1}`;
+    const h = Object.fromEntries([...el.querySelectorAll("[data-k]")].map(n => [n.dataset.k, n.tagName === "SELECT" ? n.value : num(n)]));
+    el.querySelectorAll("[data-for]").forEach(n => n.hidden = n.dataset.for !== h.type);
+    return h;
+  });
+  geo = compute(params, holes);
+  document.querySelectorAll("[aria-invalid]").forEach(n => n.removeAttribute("aria-invalid"));
+  for (const e of geo.errors) (e.hole === undefined ? $(e.f) : els[e.hole].querySelector(`[data-k=${e.f}]`)).setAttribute("aria-invalid", "true");
+
+  const errHtml = geo.errors.map(e => `<li>${e.msg}</li>`).join("");
+  if ($("errors").innerHTML !== errHtml) $("errors").innerHTML = errHtml;
+  $("errors").hidden = !errHtml; $("export").disabled = !!errHtml;
+
+  const { t, H, Hmode } = params, inner = Hmode === "in";
+  $("Hhint").textContent = H > 0 && t > 0 ? `גובה ${inner ? "חיצוני" : "פנימי"}: ${(inner ? H + 2 * t : H - 2 * t).toFixed(2)}. בחירה לא נכונה משנה את אורך הפריסה ב-${(2 * t).toFixed(2)} מ"מ.` : "";
+
+  const f = v => v.toFixed(3);
+  $("out").innerHTML = geo.contour ? [
+    ["אורך פריסה כולל", f(geo.L), "big"], ["קו כיפוף 1, ‏X", f(geo.bends[0])], ["קו כיפוף 2, ‏X", f(geo.bends[1])],
+    ["תוספת כיפוף BA, לכל כיפוף", f(geo.BA)], ["ניכוי כיפוף BD, לכל כיפוף", f(geo.BD)],
+  ].map(([k, v, c = ""]) => `<dt class="${c}">${k}</dt><dd class="${c}">${v}</dd>`).join("") : "";
+  draw(geo, new Set(geo.errors.map(e => e.hole)));
+}
+
+$("form").addEventListener("input", update);
+$("form").addEventListener("submit", e => e.preventDefault());
+$("add").addEventListener("click", () => {
+  const el = addHole({ flange: "top", type: "round", x: 28, y: params.W / 2 || 13, dia: 5, rad: 4, flat: 3, side: "end" });
+  update(); el.querySelector("select").focus();
+});
+$("holes").addEventListener("click", e => {
+  if (!e.target.closest("[data-remove]")) return;
+  e.target.closest(".hole").remove(); update(); $("add").focus();
+});
+$("export").addEventListener("click", () => {
+  const a = document.createElement("a"), p = params;
+  a.href = URL.createObjectURL(new Blob([toDXF(geo)], { type: "application/dxf" }));
+  a.download = `u-bracket_${p.L1}x${p.H}${p.Hmode}x${p.L2}_t${p.t}_k${p.K}.dxf`;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+});
+DEFAULT_HOLES.forEach(addHole);
+update();
+new ResizeObserver(() => draw(geo, new Set(geo.errors.map(e => e.hole)))).observe(document.querySelector(".preview"));
+
+/* בדיקה עצמית: u-bracket.html#test, התוצאה במסוף */
+if (location.hash === "#test") {
+  const near = (a, b, n) => console.assert(Math.abs(a - b) < 1e-3, n, a, b);
+  const p = { t: 3, W: 26, L1: 61, L2: 29, H: 25.6, R: 1, K: .44, r1: 10, r2: 5, Hmode: "in" }, g = compute(p, DEFAULT_HOLES);
+  near(g.BA, 3.6442, "BA"); near(g.BD, 4.3558, "BD"); near(g.L, 112.8885, "L"); near(g.bends[0], 58.8221, "bend1"); near(g.L - g.bends[1], 26.8221, "bend2");
+  near(compute({ ...p, Hmode: "out" }, []).L, 106.8885, "H חיצוני");
+  console.assert(!g.errors.length, "ברירות המחדל תקינות");
+  for (const bad of [{ t: 0 }, { K: 44 }, { L2: 4 }, { r1: 14 }, { H: NaN }]) console.assert(compute({ ...p, ...bad }, []).errors.length, "אמור להיפסל", bad);
+  for (const bad of [{ x: 7 }, { x: 58 }, { y: 3 }, { x: 55, y: 5.5 }]) console.assert(compute(p, [{ ...DEFAULT_HOLES[1], ...bad }]).errors.length, "חור אמור להיפסל", bad);
+  console.log("self-check done");
+}
+</script>
+</body>
+</html>

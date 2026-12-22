@@ -86,13 +86,13 @@ try {
   check('חור בקוטר ≈ 37.5 מ"מ', Math.abs(small.w - 37.5) < 0.3, small.w.toFixed(3));
 
   // ============ Flat pattern ============
-  head("פריסה — STAND MECHBA1660-37 (צלעות 61/25.6/29, T=3, R=1, 90°)");
-  const u = unfold({ legs: [61, 25.6, 29], thickness: 3, radius: 1, angle: 90, k: 0.33 });
-  check("סכום הצלעות = 115.60", Math.abs(u.sum - 115.6) < 1e-9, u.sum.toFixed(2));
+  head("פריסה — STAND MECHBA1660-37 (צלעות חיצוניות 61/31.6/29, T=3, R=1, 90°)");
+  const u = unfold({ legs: [61, 31.6, 29], thickness: 3, radius: 1, angle: 90, k: 0.33 });
+  check("סכום הצלעות = 121.60", Math.abs(u.sum - 121.6) < 1e-9, u.sum.toFixed(2));
   check("Bend Allowance = 3.126", Math.abs(u.BA - 3.1259) < 0.001, u.BA.toFixed(4));
   check("Setback = 4.000 (90° → R+T)", Math.abs(u.SB - 4) < 1e-9, u.SB.toFixed(4));
   check("ניכוי לכיפוף = 4.874", Math.abs(u.BD - 4.8741) < 0.001, u.BD.toFixed(4));
-  check("אורך פרוס = 105.85", Math.abs(u.length - 105.8518) < 0.001, u.length.toFixed(4));
+  check("אורך פרוס = 111.85", Math.abs(u.length - 111.8518) < 0.001, u.length.toFixed(4));
   check("שני אזורי כיפוף", u.zones.length === 2);
   check("רוחב כל אזור = BA", u.zones.every(([a, b]) => Math.abs(b - a - u.BA) < 1e-9));
   check("אזורים בתוך הפס ובסדר עולה",
@@ -118,10 +118,10 @@ try {
         throws({ legs: [2, 30], thickness: 3, radius: 5, angle: 90, k: 0.4 }));
 
   head("פלט DXF של הפס");
-  const sp = stripPolys(u.length, 25.6, u.zones);
+  const sp = stripPolys(u.length, 26, u.zones);
   check("נתיב חיתוך אחד + 4 קווי כיפוף", sp.length === 5);
   const stripBox = bbox(sp);
-  check('מלבן 105.85 × 25.60', Math.abs(stripBox.w - u.length) < 1e-9 && Math.abs(stripBox.h - 25.6) < 1e-9,
+  check('מלבן 111.85 × 26.00', Math.abs(stripBox.w - u.length) < 1e-9 && Math.abs(stripBox.h - 26) < 1e-9,
         `${stripBox.w.toFixed(3)} × ${stripBox.h.toFixed(3)}`);
   const sdxf = toDXF(sp);
   check("טבלת LAYER קיימת", /TABLE\r\n\s*2\r\nLAYER/.test(sdxf) || sdxf.includes("LAYER"));
