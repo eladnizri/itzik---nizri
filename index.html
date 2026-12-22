@@ -2,83 +2,158 @@
 <html lang="he" dir="rtl">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ממיר PDF ותמונות ל-DXF</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>מחולל פריסת פח ל-DXF</title>
+<link rel="icon" href="data:,">
 <style>
-  :root { --bg:#faf9f7; --fg:#1a1a1a; --mut:#6b6b6b; --line:#ddd9d3; --acc:#2d6a4f; }
-  @media (prefers-color-scheme: dark) {
-    :root { --bg:#1c1c1a; --fg:#eceae6; --mut:#9a968f; --line:#39372f; --acc:#74c69d; }
-  }
-  * { box-sizing: border-box; }
-  /* .row sets display:flex, which beats the browser's own [hidden] rule. */
-  [hidden] { display: none !important; }
-  body { margin:0; padding:24px 16px; background:var(--bg); color:var(--fg);
-         font:16px/1.6 system-ui, "Segoe UI", sans-serif; }
-  main { max-width:860px; margin:0 auto; }
-  h1 { font-size:1.4rem; margin:0 0 4px; }
-  p.sub { color:var(--mut); margin:0 0 24px; font-size:.9rem; }
-  #drop { border:2px dashed var(--line); border-radius:12px; padding:36px 16px;
-          text-align:center; cursor:pointer; transition:.15s; }
-  #drop:hover, #drop.over { border-color:var(--acc); background:color-mix(in srgb, var(--acc) 7%, transparent); }
-  #drop b { color:var(--acc); }
-  #preview { width:100%; height:420px; cursor:crosshair; touch-action:none; margin-top:20px; border:1px solid var(--line);
-             border-radius:12px; background:#fff; display:block; }
-  @media (prefers-color-scheme: dark) { #preview { background:#f4f3f0; } }
-  .row { display:flex; flex-wrap:wrap; gap:16px; align-items:center; margin-top:16px; }
-  #stats { font-size:.95rem; }
-  .warn { color:#d00; font-weight:600; }
-  .mut { color:var(--mut); }
-  button.ghost { background:transparent; color:var(--acc); border:1px solid var(--line); padding:5px 12px; font-weight:500; }
-  input[type=range] { vertical-align:middle; width:170px; accent-color:var(--acc); }
-  label { font-size:.9rem; color:var(--mut); }
-  input[type=number] { width:90px; padding:6px 8px; font:inherit; border:1px solid var(--line);
-                       border-radius:8px; background:var(--bg); color:var(--fg); }
-  button { padding:9px 20px; font:inherit; font-weight:600; border:0; border-radius:8px;
-           background:var(--acc); color:#fff; cursor:pointer; }
-  button:disabled { opacity:.4; cursor:default; }
-  #status { margin-top:12px; font-size:.88rem; color:var(--mut); min-height:1.6em; }
-  footer { margin-top:28px; font-size:.8rem; color:var(--mut); border-top:1px solid var(--line); padding-top:12px; }
+:root{color-scheme:light;--bg:#eef0f2;--card:#fff;--ink:#17202a;--mute:#566270;--line:#c9d0d7;--field:#fff;--act:#0b5c7a;--act-ink:#fff;--soft:#e2eff4;
+  --bend:#c8202f;--zone:#c8202f18;--ok:#1c7044;--warn:#8a5a00;--warn-bg:#fdf3dc;--bad:#a81220;--bad-bg:#fdecee}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12171c;--card:#1b2229;--ink:#e8edf1;--mute:#a3afba;--line:#3a4550;--field:#12171c;--act:#5cc0e2;--act-ink:#08222c;--soft:#1d3640;
+  --bend:#ff6b74;--zone:#ff6b7422;--ok:#6fd19c;--warn:#f0bf5c;--warn-bg:#352a12;--bad:#ff9aa1;--bad-bg:#3a1c20}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html{scroll-padding:16px 0 90px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Arial,sans-serif}
+.wrap{max-width:1500px;margin:auto;padding:12px max(16px,env(safe-area-inset-right)) 100px max(16px,env(safe-area-inset-left))}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin-bottom:12px}
+h1{font-size:1.3rem;margin:0;margin-inline-end:auto}
+h2{font-size:1.05rem;margin:0}
+a{color:var(--act)}
+p{margin:0}
+.mute{color:var(--mute);font-size:.88rem}
+button,.btn{font:inherit;font-weight:600;min-height:44px;padding:7px 14px;border-radius:7px;border:1px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.main{background:var(--act);border-color:var(--act);color:var(--act-ink)}
+button.link{border:0;background:none;color:var(--act);padding:7px 4px;text-decoration:underline}
+:focus-visible{outline:3px solid var(--act);outline-offset:1px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+
+/* start */
+#start{max-width:860px;margin:4vh auto 0;display:grid;gap:26px}
+#drop{display:grid;gap:8px;place-items:center;text-align:center;width:100%;padding:44px 20px;border:2px dashed var(--act);border-radius:14px;background:var(--card);font-weight:400}
+#drop strong{font-size:1.35rem}
+#drop.over{background:var(--soft)}
+.presets{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:10px;margin-top:10px}
+.presets button{display:grid;gap:4px;place-items:center;padding:12px 6px;font-weight:500;font-size:.92rem}
+.presets svg{width:58px;height:36px;fill:none;stroke:var(--act);stroke-width:3;stroke-linejoin:round;stroke-linecap:round}
+
+/* workspace */
+#work{display:grid;gap:14px}
+#viewer{display:flex;flex-direction:column;gap:8px;position:sticky;top:0;z-index:5;height:44vh;min-height:270px;background:var(--bg);padding:6px 0}
+.tabs{display:flex;gap:6px}
+.tabs button{flex:1;min-height:40px;padding:4px 8px}
+.tabs [aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.pane{position:relative;flex:1;min-height:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden;display:none}
+#viewer[data-tab=draw] .p-draw,#viewer:not([data-tab=draw]) .p-out{display:block}
+.pane svg{position:absolute;inset:0;width:100%;height:100%;direction:ltr}
+#draw{background:#fff;cursor:grab}
+#draw,#out{touch-action:none}
+#hint{position:absolute;inset:auto 0 0 0;padding:7px 12px;background:var(--soft);color:var(--ink);font-size:.9rem;display:flex;align-items:center;gap:10px;justify-content:space-between}
+#hint button{min-height:36px;padding:3px 12px}
+.zoom{position:absolute;top:8px;left:8px;display:flex;gap:5px}
+.zoom button{width:40px;min-height:40px;padding:0;font-size:1.15rem}
+#form{display:grid;gap:12px;align-content:start;min-width:0}
+#viewer.nodraw .p-draw,#viewer.nodraw [data-t=draw]{display:none}
+
+.head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:end}
+.fields.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+.f{display:block;min-width:0}
+.f>span{display:flex;align-items:center;gap:6px;font-size:.87rem;color:var(--mute);min-height:26px}
+.f input,.f select{display:block;width:100%;min-height:44px;padding:6px 10px;font:inherit;color:var(--ink);background:var(--field);border:1px solid var(--line);border-radius:7px}
+.f input{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.f input.act{border-color:var(--act);box-shadow:0 0 0 1px var(--act)}
+.f input[aria-invalid=true]{border:2px solid var(--bad)}
+.badge{min-height:24px;min-width:24px;padding:0 7px;border-radius:12px;font-size:.75rem;line-height:1.3;border:0;margin-inline-start:auto;white-space:nowrap}
+.badge.text{color:var(--ok);background:none;padding:0}
+.badge.measured{color:var(--warn);background:var(--warn-bg)}
+.badge.missing{color:var(--bad);background:var(--bad-bg)}
+details>summary{cursor:pointer;min-height:40px;display:flex;align-items:center;color:var(--act);font-size:.92rem}
+details>summary::before{content:"◂";margin-inline-end:7px}
+details[open]>summary::before{content:"▾"}
+.adds{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:12px}
+.adds button{min-height:40px;padding:4px 11px;font-size:.9rem;font-weight:500}
+.hole{border-top:1px solid var(--line);margin-top:12px;padding-top:10px}
+.hole .head{margin-bottom:4px}
+.face.on{border-color:var(--act);box-shadow:0 0 0 1px var(--act)}
+ul.notes{margin:6px 0 0;padding-inline-start:20px;font-size:.92rem}
+.errs{background:var(--bad-bg);color:var(--bad);border-radius:7px;padding:10px 30px 10px 12px;margin:10px 0 0;list-style:disc}
+.warns{background:var(--warn-bg);color:var(--warn);border-radius:7px;padding:10px 30px 10px 12px;margin:10px 0 0}
+table{border-collapse:collapse;width:100%;font-size:.9rem;margin-top:8px}
+th,td{text-align:start;padding:6px 4px;border-bottom:1px solid var(--line)}
+th{color:var(--mute);font-weight:500}
+td.n{direction:ltr;text-align:right;font-variant-numeric:tabular-nums}
+.check{display:flex;gap:10px;align-items:center;min-height:44px}
+.check input{width:20px;height:20px;accent-color:var(--act);flex:none}
+#bar{position:fixed;inset:auto 0 0 0;z-index:9;background:var(--card);border-top:1px solid var(--line);padding:10px max(16px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(16px,env(safe-area-inset-left));display:flex;gap:14px;align-items:center;justify-content:space-between}
+#bar .size{font-weight:700;font-size:1.1rem;font-variant-numeric:tabular-nums}
+#bar .state{font-size:.88rem;color:var(--mute)}
+#bar .state button{min-height:28px;padding:0;text-align:start}
+#dl{min-height:50px;padding-inline:22px;flex:none}
+
+/* drawings */
+.cut{fill:none;stroke:var(--ink);stroke-width:1.7}
+.badcut{stroke:var(--bad);stroke-width:3}
+.bend{stroke:var(--bend);stroke-width:1.6;stroke-dasharray:7 4}
+.zone{fill:var(--zone)}
+.plate{fill:transparent;cursor:pointer}
+.plate.on{fill:var(--soft)}
+.dim{stroke:var(--mute);fill:none}
+.out text{font:12px system-ui,Arial,sans-serif;fill:var(--ink);text-anchor:middle;pointer-events:none}
+.out text.b{fill:var(--bend)} .out text.m{fill:var(--mute)}
+#draw .num{fill:transparent;cursor:pointer}
+#draw.fill .num{fill:#0b5c7a1c;stroke:#0b5c7a;stroke-width:1;vector-effect:non-scaling-stroke}
+#draw .hot{fill:#ffcf3355;stroke:#c47b00;stroke-width:2;vector-effect:non-scaling-stroke;pointer-events:none}
+#draw .view,#draw .feat{fill:none;stroke:none;pointer-events:none;vector-effect:non-scaling-stroke}
+#draw .used{stroke:#0b8a5c;stroke-width:3;stroke-opacity:.55}
+#draw.view .view,#draw.holes .view{pointer-events:all;cursor:pointer;fill:#0b5c7a14;stroke:#0b5c7a;stroke-width:2}
+#draw.holes .feat{pointer-events:all;cursor:pointer;fill:#0b8a5c44;stroke:#0b8a5c;stroke-width:2.5}
+#draw.view .view:hover,#draw.holes .feat:hover{fill:#0b5c7a40}
+#toast{position:fixed;z-index:20;inset:auto 16px 96px;margin:auto;width:fit-content;max-width:calc(100% - 32px);background:var(--ink);color:var(--card);border-radius:8px;padding:10px 16px}
+@media (min-width:980px){
+  #work{grid-template-columns:430px minmax(0,1fr);align-items:start}
+  #form{order:1}
+  #viewer{order:2;height:calc(100vh - 150px);top:10px;padding:0}
+  #viewer .p-draw{display:block;order:1}#viewer .tabs{order:2}#viewer .p-out{display:block;order:3}
+  .tabs [data-t=draw]{display:none}.tabs button{flex:none;padding-inline:18px}
+}
+@media (prefers-reduced-motion:no-preference){html{scroll-behavior:smooth}}
 </style>
 </head>
 <body>
-<main>
-  <h1>ממיר PDF ותמונות ל-DXF</h1>
-  <p class="sub"><a href="u-bracket.html" style="color:var(--acc)">מחולל פריסה לתושבת U ←</a> · <a href="unfold.html" style="color:var(--acc)">פריסת חלק מכופף ←</a><br>PDF או תמונה · לחיתוך בלייזר · RDWorks / LaserCut · הקבצים לא עוזבים את הדפדפן</p>
+<div class="wrap">
+  <header>
+    <h1>מחולל פריסת פח ל-DXF</h1>
+    <button id="undo" hidden>ביטול פעולה</button>
+    <button id="restart" hidden>שרטוט חדש</button>
+    <a href="convert.html">ממיר לוגו ותמונות</a>
+  </header>
 
-  <div id="drop">גרור לכאן PDF או תמונה, או <b>לחץ לבחירה</b></div>
-  <input type="file" id="file" accept="application/pdf,.pdf,image/*" hidden>
+  <main>
+  <section id="start">
+    <button id="drop"><strong>העלאת שרטוט PDF</strong><span class="mute">המידות והחורים ייקראו מהשרטוט, ואתה בודק ומתקן. הקובץ נשאר במכשיר שלך.</span></button>
+    <div><h2>אין שרטוט? מתחילים מצורה</h2><div class="presets" data-presets></div></div>
+  </section>
+  <input type="file" id="file" accept=".pdf,application/pdf,image/*" hidden>
 
-  <canvas id="preview"></canvas>
-
-  <div class="row" id="thrRow" hidden>
-    <label>סף שחור/לבן <input type="range" id="thr" min="1" max="254" value="128"></label>
-    <span id="thrVal" class="mut">128</span>
-    <button class="ghost" id="thrAuto">אוטומטי</button>
-    <span class="mut" style="font-size:.82rem">הזזה ימינה = יותר שחור נתפס</span>
-  </div>
-
-  <div class="row" id="txtRow" hidden>
-    <label><input type="checkbox" id="noText"> התעלם מטקסט</label>
-    <span class="mut" style="font-size:.82rem">בשרטוט הנדסי מספרי המידה אינם לחיתוך</span>
-  </div>
-
-  <div class="row">
-    <span id="stats"></span>
-    <span style="flex:1"></span>
-    <button class="ghost" id="selAll" hidden>בחר הכל</button>
-    <label>רוחב <input type="number" id="width" step="0.1" min="0.1"> מ"מ</label>
-    <button id="download" disabled>הורד DXF</button>
-  </div>
-
-  <div id="status"></div>
-
-  <footer>
-    שחור = נתיב סגור · <span class="warn">אדום = נתיב פתוח</span>, הלייזר לא יסגור אותו עבורך.<br>
-    <b>PDF:</b> טקסט חי מומר לקווי מתאר אוטומטית. נתיבי חיתוך (clipping) מתעלמים.<br>
-    <b>בחירה:</b> גרור מלבן על התצוגה כדי לייצא רק מבט אחד — נשמרים רק נתיבים שכולם בתוכו.<br>
-    <b>תמונה:</b> אין בה גודל פיזי — קבע את הרוחב בעצמך. הדיוק מוגבל לגודל פיקסל אחד.
-  </footer>
-</main>
-<script type="module" src="js/app.js"></script>
+  <section id="work" hidden>
+    <div id="viewer" data-tab="draw">
+      <div class="tabs" role="group" aria-label="תצוגה">
+        <button data-t="draw">שרטוט</button><button data-t="flat">פריסה</button><button data-t="fold">אחרי כיפוף</button>
+      </div>
+      <div class="pane p-draw">
+        <svg id="draw" role="img" aria-label="השרטוט שהועלה"></svg>
+        <div class="zoom"><button data-z="1" aria-label="הגדלה">+</button><button data-z="-1" aria-label="הקטנה">−</button><button data-z="0" aria-label="התאמה למסך">⤢</button></div>
+        <div id="hint"><span></span><button hidden>סיום</button></div>
+      </div>
+      <div class="pane p-out"><svg id="out" class="out" role="img" aria-label="הפריסה השטוחה"></svg></div>
+    </div>
+    <div id="form"></div>
+  </section>
+  </main>
+</div>
+<div id="bar" hidden><div><div class="size" dir="ltr"></div><div class="state" role="status"></div></div><button id="dl" class="main">הורדת DXF</button></div>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="js/studio.js"></script>
 </body>
 </html>

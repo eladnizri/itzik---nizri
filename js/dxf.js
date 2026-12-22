@@ -4,15 +4,19 @@
 // VERTEX/SEQEND rather than LWPOLYLINE (R14+), no BLOCKs, no SPLINEs, fixed-point
 // decimals. DXF carries no units; RDWorks assumes mm.
 //
+// A point may carry a third number, the bulge: an exact arc to the next point. A poly may
+// instead be { circle: [cx, cy, r] }. Colour is written on every entity as well as on its
+// layer, because laser software sorts by the colour it finds on the entity.
+//
 // Each poly may name a `layer`; RDWorks maps layer and colour to its own cut
 // settings, which is how bend lines get scored instead of cut through.
 
 const ACI = { CUT: 1, BEND: 5, ENGRAVE: 3 }; // red, blue, green
 const FALLBACK = [2, 4, 6, 8, 9]; // for any other name
 
-export function toDXF(polys) {
+export function toDXF(polys, colours = ACI) {
   const names = [...new Set(polys.map((p) => p.layer || "0"))];
-  const colour = (n, i) => (n === "0" ? 7 : ACI[n] ?? FALLBACK[i % FALLBACK.length]);
+  const colour = (n, i) => (n === "0" ? 7 : colours[n] ?? FALLBACK[i % FALLBACK.length]);
 
   const out = [];
   const g = (code, value) => out.push(String(code), String(value));
@@ -37,17 +41,23 @@ export function toDXF(polys) {
 
   g(0, "SECTION"); g(2, "ENTITIES");
   for (const p of polys) {
-    const layer = p.layer || "0";
+    const layer = p.layer || "0", tag = () => { g(8, layer); g(62, colour(layer, names.indexOf(layer))); };
+    if (p.circle) {
+      g(0, "CIRCLE"); tag();
+      g(10, n(p.circle[0])); g(20, n(p.circle[1])); g(30, "0.0"); g(40, n(p.circle[2]));
+      continue;
+    }
     g(0, "POLYLINE");
-    g(8, layer);
+    tag();
     g(66, 1);               // vertices follow - old readers require this
     g(70, p.closed ? 1 : 0);
     g(10, "0.0"); g(20, "0.0"); g(30, "0.0");
-    for (const [x, y] of p.pts) {
-      g(0, "VERTEX"); g(8, layer);
+    for (const [x, y, b] of p.pts) {
+      g(0, "VERTEX"); tag();
       g(10, n(x)); g(20, n(y)); g(30, "0.0");
+      if (b) g(42, b.toFixed(8));
     }
-    g(0, "SEQEND"); g(8, layer);
+    g(0, "SEQEND"); tag();
   }
   g(0, "ENDSEC");
 

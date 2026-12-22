@@ -131,6 +131,38 @@ try {
         sp.filter(p => p.layer === "BEND").every(p => !p.closed) &&
         sp.find(p => p.layer === "CUT").closed);
 
+  // ============ Part model + drawing reader (the main page) ============
+  head("מודל החלק — js/part.js");
+  const M = await import("./js/part.js"), area = (vs) => { const P = M.sample(vs, 1e-5); return P.reduce((s, p, i) => { const q = P[(i + 1) % P.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2; };
+  const st = M.newPart(25.6, 26, { t: 3, R: 1, base: { wIn: true } }), wing = M.addFlange(st, "base", "left", { len: 61, r: 10 });
+  M.addFlange(st, "base", "right", { len: 29, r: 5 });
+  st.holes.push({ face: wing.id, kind: "d", u: 43, v: 13, rad: 6.5, flat: 5.6, side: "u+" });
+  const sf = M.flatten(st);
+  check("STAND: אורך 112.888, שטח לפי חישוב ידני", Math.abs(sf.w - 112.88849) < 1e-4 && Math.abs(area(sf.contour) - (112.88849 * 26 - (4 - Math.PI) / 2 * 125)) < 0.01, sf.w.toFixed(4));
+  check("STAND: מרכז חור D ב-X=18", Math.abs(sf.cuts[0].c[0] - 18) < 1e-6 && Math.abs(sf.cuts[0].c[1] - 13) < 1e-6);
+  const bx = M.flatten(M.PRESETS.box[1]()), ba = Math.PI / 2 * (1.5 + 0.44 * 1.5);
+  check("קופסה: שטח לפי חישוב ידני, כולל הקלות פינה", Math.abs(area(bx.contour) - (94 * 74 + 2 * (94 + 74) * (ba + 27) - 3 * Math.PI * 2.25)) < 0.01, area(bx.contour).toFixed(2));
+  check("כל הצורות המוכנות תקינות", Object.values(M.PRESETS).every(([, f]) => !M.flatten(f()).errors.length));
+  const off = (o) => { const p = structuredClone(st); Object.assign(p.holes[0], o); const r = M.flatten(p); return r.errors.length + r.warnings.length; };
+  check("חור שחורג או נכנס לכיפוף נתפס", off({ u: 57 }) && off({ v: 5 }) && off({ u: 8 }) && !off({}));
+  const short = structuredClone(st); short.faces[1].len = 4; check("דופן קצרה מדי נדחית", M.flatten(short).errors.length > 0);
+
+  head("קריאת שרטוט — js/drawing.js");
+  const D = await import("./js/drawing.js"), mu = await import("./vendor/mupdf/mupdf.js");
+  const readIt = async (f) => { const pg = D.readPage(mu, new Uint8Array(await (await fetch("test/" + f)).arrayBuffer())); return D.analyse(pg, D.findViews(pg)); };
+  const hat = await readIt("hat-1-2.pdf"), hb = hat.part.faces[0];
+  check("כובע בקנה מידה 1:2: 5 פאות, 80×120, t=2, R=3", hat.scale === 2 && hat.part.faces.length === 5 && hb.w === 80 && hb.h === 120 && hat.part.t === 2 && hat.part.R === 3);
+  check("כובע: אורך פריסה", Math.abs(M.flatten(hat.part).w - (80 + 80 + 60 - 4 * (10 - Math.PI / 2 * 3.88))) < 0.05, M.flatten(hat.part).w.toFixed(3));
+  const zz = await readIt("z-first-angle.pdf"), zh = zz.part.holes[0];
+  check("Z בהיטל אירופאי: חור על הכנף הנכונה, במרחק הנכון", zz.firstAngle && zh.u === 22 && zh.v === 10 && zz.part.faces.find((f) => f.id === zh.face).len === 32);
+  const pp2 = await readIt("plate.pdf");
+  check("לוח קטום: צורה חופשית + חריץ + מלבן", pp2.part.faces[0].outline?.length === 5 && pp2.part.holes.map((h) => h.kind).join() === "slot,rect" && pp2.part.t === 3);
+  Object.assign(pp2.part.faces[0], { w: 110, h: 75 }); const wide = M.flatten(pp2.part), cham = wide.contour.map((v, i) => { const q = wide.contour[(i + 1) % 5]; return Math.hypot(q.x - v.x, q.y - v.y); });
+  check("צורה חופשית: מתיחה ל-110×75 שומרת על הקיטום", Math.abs(wide.w - 110) < 1e-6 && Math.abs(wide.h - 75) < 1e-6 && cham.some((l) => Math.abs(l - 30 * Math.SQRT2) < 0.05));
+  check("קריאת מידות מטקסט", [["2X 42.5", 42.5, ""], ["R6.50", 6.5, "r"], ["Ø8.25 ±0.10", 8.25, "d"], ["R5 TYPX2", 5, "r"], ["4xØ3.6", 3.6, "d"], ["26 ±0.20", 26, ""]].every(([t, v, k]) => { const d = D.parseDim(t); return d && d.value === v && d.kind === k; }) && !D.parseDim("CAD10430") && !D.parseDim("24 03 25"));
+  const arcs = toDXF([{ layer: "CUT", closed: true, pts: sf.contour.map((v) => [v.x, v.y, v.b]) }, { layer: "BEND", closed: false, pts: [[0, 0], [1, 0]] }], { CUT: 7, BEND: 1 });
+  check("DXF: צבעים 7/1 וקשתות מדויקות (bulge)", /LAYER\r\n2\r\nCUT\r\n70\r\n0\r\n62\r\n7\r/.test(arcs) && /BEND\r\n70\r\n0\r\n62\r\n1\r/.test(arcs) && (arcs.match(/\r\n42\r\n0\.41421356/g) || []).length === 4);
+
   head("פלט DXF");
   const all = [...pp, ...sq.polys, ...ci.polys, ...dn.polys];
   const dxf = toDXF(all);
